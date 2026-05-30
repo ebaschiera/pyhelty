@@ -40,12 +40,21 @@ asyncio.run(main())
 - `HeltyClient(host, port=5001, *, timeout=10.0)`
 - `async_get_name() -> str` — the user-assigned name (also used as a stable id)
 - `async_get_data() -> HeltyData` — name, fan mode, LED state, indoor/outdoor
-  temperature, indoor humidity, plus the raw `VMGI`/`VMGO` integer fields for
-  fields not yet decoded
+  temperature, indoor humidity, plus `co2`, `filter_hours` and `light_level`
+  (model-dependent — see below), and the raw `VMGI`/`VMGO` integer fields
 - `async_set_fan_mode(mode: FanMode)` — `OFF, LOW, MEDIUM, HIGH, MAX, BOOST,
   NIGHT, FREE_COOLING`
 - `async_set_led(on: bool)`
 - `async_reset_filter()`
+- `async_set_light(level: int)` — front-light brightness 0-100 (0 = off)
+
+### Model-dependent fields
+
+`co2`, `filter_hours` and `light_level` are only meaningful on models that have
+the corresponding hardware. A Helty FlowPlus, for example, reports `co2 == 0`
+(no sensor) and accepts the light command without a physical light. The
+consuming application should decide whether to surface them (e.g. only when
+`co2 > 0`).
 
 Errors derive from `HeltyError`: `HeltyConnectionError`, `HeltyResponseError`,
 `HeltyCommandError`.

@@ -17,13 +17,19 @@ from .const import (
     DEFAULT_RETRY_DELAY,
     DEFAULT_TIMEOUT,
     LED_ON_VALUE,
+    LIGHT_CMD_TEMPLATE,
+    LIGHT_LEVEL_SCALE,
+    LIGHT_MAX_LEVEL,
     PREFIX_NAME,
     PREFIX_SENSORS,
     PREFIX_STATUS,
     RESPONSE_OK,
+    SENSOR_INDEX_CO2,
     SENSOR_SCALE,
     SIGNED_16_MODULUS,
     SIGNED_16_THRESHOLD,
+    STATUS_INDEX_FILTER_HOURS,
+    STATUS_INDEX_LIGHT,
     FanMode,
 )
 from .exceptions import (
@@ -157,6 +163,18 @@ class HeltyClient:
         except ValueError as err:
             raise HeltyResponseError(f"Unknown fan mode {status[0]}") from err
 
+        co2 = sensors[SENSOR_INDEX_CO2] if len(sensors) > SENSOR_INDEX_CO2 else None
+        filter_hours = (
+            status[STATUS_INDEX_FILTER_HOURS]
+            if len(status) > STATUS_INDEX_FILTER_HOURS
+            else None
+        )
+        light_level = (
+            status[STATUS_INDEX_LIGHT] // LIGHT_LEVEL_SCALE
+            if len(status) > STATUS_INDEX_LIGHT
+            else None
+        )
+
         return HeltyData(
             name=name,
             fan_mode=fan_mode,
@@ -164,6 +182,9 @@ class HeltyClient:
             indoor_temperature=self._to_temperature(sensors[0]),
             outdoor_temperature=self._to_temperature(sensors[1]),
             indoor_humidity=sensors[2] / SENSOR_SCALE,
+            co2=co2,
+            filter_hours=filter_hours,
+            light_level=light_level,
             raw_sensors=sensors,
             raw_status=status,
         )
@@ -184,3 +205,8 @@ class HeltyClient:
     async def async_reset_filter(self) -> None:
         """Reset the filter-life counter."""
         await self._write(CMD_RESET_FILTER)
+
+    async def async_set_light(self, level: int) -> None:
+        """Set the front-light brightness level (0-100); 0 turns it off."""
+        level = max(0, min(LIGHT_MAX_LEVEL, level))
+        await self._write(LIGHT_CMD_TEMPLATE.format(level=level).encode("ascii"))

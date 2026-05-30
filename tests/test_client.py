@@ -34,9 +34,41 @@ async def test_get_data(fake_helty: FakeHelty) -> None:
     assert data.indoor_temperature == pytest.approx(28.1)
     assert data.outdoor_temperature == pytest.approx(31.2)
     assert data.indoor_humidity == pytest.approx(42.2)
+    assert data.co2 == 0  # FlowPlus has no CO2 sensor
+    assert data.filter_hours == 0
+    assert data.light_level == 0
     assert len(data.raw_sensors) == 15
     assert len(data.raw_status) == 15
     assert data.is_preset is False
+
+
+async def test_get_data_optional_fields(fake_helty: FakeHelty) -> None:
+    # CO2 at VMGI field 4; filter hours at VMGO field 5; light level at VMGO
+    # field 7 stored as level*100.
+    fake_helty.replies[b"VMGI?"] = b"VMGI,00200,00200,00400,00650"
+    fake_helty.replies[b"VMGH?"] = b"VMGO,00002,00000,00000,00000,00120,00000,05000"
+    client = _client(fake_helty)
+    data = await client.async_get_data()
+    assert data.co2 == 650
+    assert data.filter_hours == 120
+    assert data.light_level == 50
+    assert data.leds_on is False
+
+
+@pytest.mark.parametrize(
+    ("level", "expected"),
+    [
+        (0, b"VMWH06000000"),
+        (50, b"VMWH06050000"),
+        (100, b"VMWH06100000"),
+        (150, b"VMWH06100000"),  # clamped to 100
+        (-5, b"VMWH06000000"),  # clamped to 0
+    ],
+)
+async def test_set_light(fake_helty: FakeHelty, level: int, expected: bytes) -> None:
+    client = _client(fake_helty)
+    await client.async_set_light(level)
+    assert fake_helty.received[-1] == expected
 
 
 async def test_get_data_negative_outdoor_temperature(fake_helty: FakeHelty) -> None:

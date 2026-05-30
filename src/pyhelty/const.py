@@ -41,11 +41,28 @@ CMD_LED_OFF = b"VMWH0100000"
 #: Reset the filter-life counter.
 CMD_RESET_FILTER = b"VMWH0417744"
 
+#: Front-light level write command template: ``VMWH06<lll>000`` where ``<lll>``
+#: is the level 0-100. Level 0 turns the light off.
+LIGHT_CMD_TEMPLATE = "VMWH06{level:03d}000"
+#: Maximum light level.
+LIGHT_MAX_LEVEL = 100
+
 #: Reply returned by the unit on a successful write command.
 RESPONSE_OK = "OK"
 
 #: Sensor scaling: raw integers are tenths of a unit (e.g. ``281`` -> ``28.1``).
 SENSOR_SCALE = 10
+
+# Field positions within the parsed (prefix-stripped) reply tuples. The tuples
+# drop the leading ``VMGI``/``VMGO`` token, so index 0 is field 1 of the reply.
+#: CO2 (ppm) in the VMGI reply. Verified on a FlowPlus (reads 0 without a sensor).
+SENSOR_INDEX_CO2 = 3
+#: Remaining filter hours in the VMGO reply.
+STATUS_INDEX_FILTER_HOURS = 4
+#: Front-light level in the VMGO reply, stored as level * 100. Verified on a FlowPlus.
+STATUS_INDEX_LIGHT = 6
+#: Divisor to turn the raw light field into a 0-100 level.
+LIGHT_LEVEL_SCALE = 100
 
 #: Raw values at or above this are interpreted as signed 16-bit (negative temps).
 SIGNED_16_THRESHOLD = 32768
