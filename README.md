@@ -82,6 +82,13 @@ ruff check .
 mypy src
 ```
 
+## Acknowledgements
+
+The TCP protocol has no official specification; it was reverse-engineered with
+the help of the prior work of
+[@MatteoManzoni](https://github.com/MatteoManzoni/helty-cmv-integration-ha) and
+[@DanRobo76](https://github.com/DanRobo76/VMC-HELTY-FLOW). Thanks to both.
+
 ## License
 
 MIT

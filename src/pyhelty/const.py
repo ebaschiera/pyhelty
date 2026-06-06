@@ -3,6 +3,10 @@
 The protocol is reverse-engineered (no official specification). Commands are
 plain ASCII byte strings sent over a TCP socket; the unit replies with an ASCII
 payload and then closes the connection. One command is served per connection.
+
+Protocol details were derived with the help of the prior work of
+https://github.com/MatteoManzoni/helty-cmv-integration-ha and
+https://github.com/DanRobo76/VMC-HELTY-FLOW.
 """
 
 from __future__ import annotations
