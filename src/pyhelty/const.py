@@ -51,6 +51,12 @@ LIGHT_CMD_TEMPLATE = "VMWH06{level:03d}000"
 #: Maximum light level.
 LIGHT_MAX_LEVEL = 100
 
+#: Front-light auto-off timer write template: ``VMWH14<sssss>`` where ``<sssss>``
+#: is the timer in seconds, zero-padded to 5 digits. ``0`` disables the timer.
+LIGHT_TIMER_CMD_TEMPLATE = "VMWH14{seconds:05d}"
+#: Maximum light timer, in seconds (the official app caps it at 999 minutes).
+LIGHT_TIMER_MAX_SECONDS = 999 * 60
+
 #: Reply returned by the unit on a successful write command.
 RESPONSE_OK = "OK"
 
@@ -61,10 +67,16 @@ SENSOR_SCALE = 10
 # drop the leading ``VMGI``/``VMGO`` token, so index 0 is field 1 of the reply.
 #: CO2 (ppm) in the VMGI reply. Verified on a FlowPlus (reads 0 without a sensor).
 SENSOR_INDEX_CO2 = 3
+#: VOC in the VMGI reply (raw integer, no scaling, as the official app reads it).
+#: Optional sensor: reads 0 on models without it (e.g. FlowPlus, like CO2).
+SENSOR_INDEX_VOC = 10
 #: Remaining filter hours in the VMGO reply.
 STATUS_INDEX_FILTER_HOURS = 4
 #: Front-light level in the VMGO reply, stored as level * 100. Verified on a FlowPlus.
 STATUS_INDEX_LIGHT = 6
+#: Front-light auto-off timer (seconds) in the VMGO reply. Verified live on a
+#: FlowPlus: the field echoes the VMWH14 value 1:1 (300 -> 300, 600 -> 600).
+STATUS_INDEX_LIGHT_TIMER = 14
 #: Divisor to turn the raw light field into a 0-100 level.
 LIGHT_LEVEL_SCALE = 100
 

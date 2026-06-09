@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyhelty"
-version = "0.2.1"
+version = "0.3.0"
 description = "Async client library for Helty Flow VMC (mechanical ventilation) units with the smart Wi-Fi interface"
 readme = "README.md"
 requires-python = ">=3.11"

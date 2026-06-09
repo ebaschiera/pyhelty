@@ -35,8 +35,10 @@ async def test_get_data(fake_helty: FakeHelty) -> None:
     assert data.outdoor_temperature == pytest.approx(31.2)
     assert data.indoor_humidity == pytest.approx(42.2)
     assert data.co2 == 0  # FlowPlus has no CO2 sensor
+    assert data.voc == 0  # FlowPlus has no VOC sensor
     assert data.filter_hours == 0
     assert data.light_level == 0
+    assert data.light_timer == 0
     assert len(data.raw_sensors) == 15
     assert len(data.raw_status) == 15
     assert data.is_preset is False
@@ -50,9 +52,23 @@ async def test_get_data_optional_fields(fake_helty: FakeHelty) -> None:
     client = _client(fake_helty)
     data = await client.async_get_data()
     assert data.co2 == 650
+    assert data.voc is None  # VMGI reply too short for the VOC field
     assert data.filter_hours == 120
     assert data.light_level == 50
+    assert data.light_timer is None  # VMGO reply too short for the timer field
     assert data.leds_on is False
+
+
+async def test_get_data_voc_and_light_timer(fake_helty: FakeHelty) -> None:
+    # VOC at VMGI field 11 (index 10); light timer (seconds) at VMGO field 15.
+    fake_helty.replies[b"VMGI?"] = b"VMGI,00200,00200,00400,00000,0,0,0,0,0,0,00350"
+    fake_helty.replies[b"VMGH?"] = (
+        b"VMGO,00002,00000,00000,00000,00000,00000,00000,0,0,0,0,0,0,0,00300"
+    )
+    client = _client(fake_helty)
+    data = await client.async_get_data()
+    assert data.voc == 350
+    assert data.light_timer == 300
 
 
 @pytest.mark.parametrize(
@@ -68,6 +84,24 @@ async def test_get_data_optional_fields(fake_helty: FakeHelty) -> None:
 async def test_set_light(fake_helty: FakeHelty, level: int, expected: bytes) -> None:
     client = _client(fake_helty)
     await client.async_set_light(level)
+    assert fake_helty.received[-1] == expected
+
+
+@pytest.mark.parametrize(
+    ("seconds", "expected"),
+    [
+        (0, b"VMWH1400000"),
+        (300, b"VMWH1400300"),
+        (59940, b"VMWH1459940"),
+        (99999, b"VMWH1459940"),  # clamped to 999 minutes
+        (-5, b"VMWH1400000"),  # clamped to 0
+    ],
+)
+async def test_set_light_timer(
+    fake_helty: FakeHelty, seconds: int, expected: bytes
+) -> None:
+    client = _client(fake_helty)
+    await client.async_set_light_timer(seconds)
     assert fake_helty.received[-1] == expected
 
 

@@ -26,10 +26,14 @@ class HeltyData:
     raw_status: tuple[int, ...]
     #: CO2 in ppm. ``0`` (or ``None``) on models without a CO2 sensor.
     co2: int | None = None
+    #: VOC level (raw). ``0`` (or ``None``) on models without a VOC sensor.
+    voc: int | None = None
     #: Remaining filter life in hours, if the model reports it.
     filter_hours: int | None = None
     #: Front-light brightness level, 0-100, if the model has a dimmable light.
     light_level: int | None = None
+    #: Front-light auto-off timer in seconds, if the model has a dimmable light.
+    light_timer: int | None = None
 
     @property
     def is_preset(self) -> bool:

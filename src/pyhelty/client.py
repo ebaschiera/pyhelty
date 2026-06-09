@@ -20,16 +20,20 @@ from .const import (
     LIGHT_CMD_TEMPLATE,
     LIGHT_LEVEL_SCALE,
     LIGHT_MAX_LEVEL,
+    LIGHT_TIMER_CMD_TEMPLATE,
+    LIGHT_TIMER_MAX_SECONDS,
     PREFIX_NAME,
     PREFIX_SENSORS,
     PREFIX_STATUS,
     RESPONSE_OK,
     SENSOR_INDEX_CO2,
+    SENSOR_INDEX_VOC,
     SENSOR_SCALE,
     SIGNED_16_MODULUS,
     SIGNED_16_THRESHOLD,
     STATUS_INDEX_FILTER_HOURS,
     STATUS_INDEX_LIGHT,
+    STATUS_INDEX_LIGHT_TIMER,
     FanMode,
 )
 from .exceptions import (
@@ -164,6 +168,7 @@ class HeltyClient:
             raise HeltyResponseError(f"Unknown fan mode {status[0]}") from err
 
         co2 = sensors[SENSOR_INDEX_CO2] if len(sensors) > SENSOR_INDEX_CO2 else None
+        voc = sensors[SENSOR_INDEX_VOC] if len(sensors) > SENSOR_INDEX_VOC else None
         filter_hours = (
             status[STATUS_INDEX_FILTER_HOURS]
             if len(status) > STATUS_INDEX_FILTER_HOURS
@@ -172,6 +177,11 @@ class HeltyClient:
         light_level = (
             status[STATUS_INDEX_LIGHT] // LIGHT_LEVEL_SCALE
             if len(status) > STATUS_INDEX_LIGHT
+            else None
+        )
+        light_timer = (
+            status[STATUS_INDEX_LIGHT_TIMER]
+            if len(status) > STATUS_INDEX_LIGHT_TIMER
             else None
         )
 
@@ -183,8 +193,10 @@ class HeltyClient:
             outdoor_temperature=self._to_temperature(sensors[1]),
             indoor_humidity=sensors[2] / SENSOR_SCALE,
             co2=co2,
+            voc=voc,
             filter_hours=filter_hours,
             light_level=light_level,
+            light_timer=light_timer,
             raw_sensors=sensors,
             raw_status=status,
         )
@@ -210,3 +222,10 @@ class HeltyClient:
         """Set the front-light brightness level (0-100); 0 turns it off."""
         level = max(0, min(LIGHT_MAX_LEVEL, level))
         await self._write(LIGHT_CMD_TEMPLATE.format(level=level).encode("ascii"))
+
+    async def async_set_light_timer(self, seconds: int) -> None:
+        """Set the front-light auto-off timer in seconds; 0 disables it."""
+        seconds = max(0, min(LIGHT_TIMER_MAX_SECONDS, seconds))
+        await self._write(
+            LIGHT_TIMER_CMD_TEMPLATE.format(seconds=seconds).encode("ascii")
+        )
